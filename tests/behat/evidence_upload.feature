@@ -81,6 +81,14 @@ Feature: Upload program completion evidence using csv
     And I should not see "Upload completion evidence"
 
     And I click on "Upload allocations" "link"
+    And I upload "admin/tool/muprog/tests/fixtures/evidence2.csv" file to "sourcefile" muform filemanager
+    And I press "Continue"
+    And I should see "Step 2 of 3" in the ".muform-wizardbuttons" "css_element"
+    And I press "Back"
+    And I should see "Use Start again to read different data."
+    And I press "Start again"
+    And I click on "Yes" "button" in the ".modal-dialog" "css_element"
+    And I should see "Step 1 of 3" in the ".muform-wizardbuttons" "css_element"
     And I upload "admin/tool/muprog/tests/fixtures/evidence1.csv" file to "sourcefile" muform filemanager
     And I press "Continue"
     And I press "Continue"
@@ -115,9 +123,9 @@ Feature: Upload program completion evidence using csv
     And I should see "No user matches \"studentz\"."
     And I press "Upload completion evidence"
     Then I should see "Completion evidence updated for 2 users, skipped 4."
-    And I click on "Remove filter: Archived" "button"
-    And the following should exist in the "reportbuilder-table" table:
-      | First name             | Program status |
+    And I remove the "Archived" mureport filter
+    And the following should exist in the mureport:
+      | Full name              | Program status |
       | Student 1              | Completed      |
       | Student 2              | Completed      |
       | Student 3              | Archived       |
