@@ -120,9 +120,9 @@ final class allocation {
      * Returns default allocated program due date.
      *
      * @param stdClass $program
-     * @param int $timeallocated
-     * @param int $timestart
-     * @return int
+     * @param int $timeallocated not used, delays are relative to program start
+     * @param int $timestart program start of the user
+     * @return int|null
      */
     public static function get_default_timedue(stdClass $program, int $timeallocated, int $timestart): ?int {
         $duedate = (object)json_decode($program->duedatejson);
@@ -131,7 +131,8 @@ final class allocation {
         } else if ($duedate->type === 'date') {
             return (int)$duedate->date;
         } else if ($duedate->type === 'delay') {
-            $d = new \DateTime('@' . $timeallocated);
+            // Delay is relative to the program start of the user.
+            $d = new \DateTime('@' . $timestart);
             $d->add(new \DateInterval($duedate->delay));
             return $d->getTimestamp();
         } else {
@@ -143,9 +144,9 @@ final class allocation {
      * Returns default allocated program end date.
      *
      * @param stdClass $program
-     * @param int $timeallocated
-     * @param int $timestart
-     * @return int
+     * @param int $timeallocated not used, delays are relative to program start
+     * @param int $timestart program start of the user
+     * @return int|null
      */
     public static function get_default_timeend(stdClass $program, int $timeallocated, int $timestart): ?int {
         $enddate = (object)json_decode($program->enddatejson);
@@ -154,7 +155,8 @@ final class allocation {
         } else if ($enddate->type === 'date') {
             return (int)$enddate->date;
         } else if ($enddate->type === 'delay') {
-            $d = new \DateTime('@' . $timeallocated);
+            // Delay is relative to the program start of the user.
+            $d = new \DateTime('@' . $timestart);
             $d->add(new \DateInterval($enddate->delay));
             return $d->getTimestamp();
         } else {
@@ -345,7 +347,7 @@ final class allocation {
         $params = [];
         $programselect = '';
         if ($programid) {
-            $programselect = "AND pi.programid = :programid";
+            $programselect = "AND pg.programid = :programid";
             $params['programid'] = $programid;
         }
         $sql = "SELECT pg.id, pg.groupid
@@ -1073,6 +1075,7 @@ final class allocation {
         $DB->delete_records_select('tool_muprog_attendance', $select, $params);
         $DB->delete_records_select('tool_muprog_evidence', $select, $params);
         $DB->delete_records('tool_muprog_completion', ['allocationid' => $record->id]);
+        certificate::archive_allocation_issues($record->id);
 
         $record->timecompleted = null;
         $DB->update_record('tool_muprog_allocation', $record);
@@ -1235,7 +1238,7 @@ final class allocation {
      *
      * @param stdClass $program
      * @param stdClass $allocation
-     * @return string
+     * @return array [status text, badge type]
      */
     public static function get_completion_status(stdClass $program, stdClass $allocation): array {
         $now = time();
@@ -1327,10 +1330,13 @@ final class allocation {
             return;
         }
 
+        $handler = \tool_muprog\customfield\allocation_handler::create();
         $allocations = $DB->get_records('tool_muprog_allocation', ['userid' => $userid]);
         foreach ($allocations as $allocation) {
             $DB->delete_records('tool_muprog_completion', ['allocationid' => $allocation->id]);
+            $handler->delete_instance($allocation->id);
         }
+        $DB->delete_records('tool_muprog_attendance', ['userid' => $userid]);
         $DB->delete_records('tool_muprog_evidence', ['userid' => $userid]);
         $DB->delete_records('tool_muprog_allocation', ['userid' => $userid]);
         $DB->delete_records('tool_muprog_request', ['userid' => $userid]);

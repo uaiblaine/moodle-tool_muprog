@@ -35,7 +35,7 @@ final class approval extends base {
     /**
      * Return short type name of source, it is used in database to identify this source.
      *
-     * NOTE: this must be unique and ite cannot be changed later
+     * NOTE: this must be unique and it cannot be changed later
      *
      * @return string
      */
@@ -83,7 +83,7 @@ final class approval extends base {
             return false;
         }
 
-        if ($program->timeallocationend && $program->timeallocationend < time()) {
+        if ($program->timeallocationend && $program->timeallocationend <= time()) {
             return false;
         }
 
@@ -143,9 +143,6 @@ final class approval extends base {
         return [$button];
     }
 
-    /**
-     * Return request approval tab link.
-     *
     /**
      * Return extra tab for managing the source data in program.
      *
@@ -261,7 +258,7 @@ final class approval extends base {
             $message->subject = $subject;
             $message->fullmessage = $body;
             $message->fullmessageformat = FORMAT_MARKDOWN;
-            $message->fullmessagehtml = markdown_to_html($body);
+            $message->fullmessagehtml = clean_text(markdown_to_html($body));
             $message->smallmessage = $subject;
             $message->contexturlname = $a->program_fullname;
             $message->contexturl = $a->requests_url;
@@ -271,6 +268,41 @@ final class approval extends base {
         }
 
         return $DB->get_record('tool_muprog_request', ['id' => $record->id], '*', MUST_EXIST);
+    }
+
+    /**
+     * Can the allocation request be approved?
+     *
+     * @param stdClass $request
+     * @param stdClass $program
+     * @param stdClass $source
+     * @param stdClass $user
+     * @return bool
+     */
+    public static function is_request_approvable(stdClass $request, stdClass $program, stdClass $source, stdClass $user): bool {
+        global $DB;
+
+        if (
+            $source->type !== static::get_type()
+            || $request->sourceid != $source->id
+            || $source->programid != $program->id
+            || $request->userid != $user->id
+        ) {
+            throw new \coding_exception('invalid parameters');
+        }
+        if ($request->timerejected) {
+            return false;
+        }
+        if ($program->archived || $program->draft) {
+            return false;
+        }
+        if ($user->deleted) {
+            return false;
+        }
+        if ($DB->record_exists('tool_muprog_allocation', ['programid' => $program->id, 'userid' => $user->id])) {
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -287,7 +319,7 @@ final class approval extends base {
         $source = $DB->get_record('tool_muprog_source', ['id' => $request->sourceid], '*', MUST_EXIST);
         $program = $DB->get_record('tool_muprog_program', ['id' => $source->programid], '*', MUST_EXIST);
 
-        if ($DB->record_exists('tool_muprog_allocation', ['programid' => $program->id, 'userid' => $user->id])) {
+        if (!self::is_request_approvable($request, $program, $source, $user)) {
             return null;
         }
 
@@ -368,7 +400,7 @@ final class approval extends base {
         $message->subject = $subject;
         $message->fullmessage = $body;
         $message->fullmessageformat = FORMAT_MARKDOWN;
-        $message->fullmessagehtml = markdown_to_html($body);
+        $message->fullmessagehtml = clean_text(markdown_to_html($body));
         $message->smallmessage = $subject;
         $message->contexturlname = $a->program_fullname;
         $message->contexturl = $a->program_url;

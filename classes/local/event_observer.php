@@ -37,7 +37,7 @@ class event_observer {
     public static function course_updated(\core\event\course_updated $event): void {
         global $DB;
 
-        if (!get_config('tool_muprog')) {
+        if (!get_config('tool_muprog', 'version')) {
             return;
         }
 
@@ -96,7 +96,7 @@ class event_observer {
     }
 
     /**
-     * Cohort member removed observer.
+     * Cohort member added observer.
      *
      * @param \core\event\cohort_member_added $event
      */
@@ -108,7 +108,7 @@ class event_observer {
     }
 
     /**
-     * Cohort member added observer.
+     * Cohort member removed observer.
      *
      * @param \core\event\cohort_member_removed $event
      */

@@ -32,7 +32,7 @@ use stdClass;
 use core\url;
 
 /**
- * Program catalogue renderer.
+ * My programs renderer.
  *
  * @package    tool_muprog
  * @copyright  2022 Open LMS (https://www.openlms.net/)
@@ -99,7 +99,7 @@ class renderer extends \plugin_renderer_base {
             if ($value === null || $value === '') {
                 continue;
             }
-            $details->add($data->get_field()->get('name'), $value);
+            $details->add($data->get_field()->get_formatted_name(), $value);
         }
 
         $details->add(
@@ -141,7 +141,7 @@ class renderer extends \plugin_renderer_base {
             if ($value === null || $value === '') {
                 continue;
             }
-            $details->add($data->get_field()->get('name'), $value);
+            $details->add($data->get_field()->get_formatted_name(), $value);
         }
 
         return $this->output->render($details);
