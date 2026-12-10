@@ -34,7 +34,7 @@ final class cohort extends base {
     /**
      * Return short type name of source, it is used in database to identify this source.
      *
-     * NOTE: this must be unique and ite cannot be changed later
+     * NOTE: this must be unique and it cannot be changed later
      *
      * @return string
      */
@@ -42,9 +42,6 @@ final class cohort extends base {
         return 'cohort';
     }
 
-    /**
-     * Can settings of this source be imported to other program?
-     *
     /**
      * Can settings of this source be imported to other program?
      *
@@ -222,20 +219,29 @@ final class cohort extends base {
             $userselect = "AND cm.userid = :userid";
             $params['userid'] = $userid;
         }
+        $tenantjoin = '';
+        $tenantselect = '';
+        if (\tool_mulib\local\mulib::is_mutenancy_active()) {
+            // System cohorts may contain users from other tenants, ignore them.
+            $tenantjoin = "JOIN {context} pctx ON pctx.id = p.contextid";
+            $tenantselect = "AND (pctx.tenantid IS NULL OR u.tenantid IS NULL OR u.tenantid = pctx.tenantid)";
+        }
         $now = time();
         $params['now1'] = $now;
         $params['now2'] = $now;
         $sql = "SELECT DISTINCT p.id, cm.userid, s.id AS sourceid, pa.id AS allocationid
                   FROM {cohort_members} cm
+                  JOIN {user} u ON u.id = cm.userid AND u.deleted = 0 AND u.confirmed = 1
                   JOIN {tool_muprog_src_cohort} psc ON psc.cohortid = cm.cohortid
                   JOIN {tool_muprog_source} s ON s.id = psc.sourceid AND s.type = 'cohort'
                   JOIN {tool_muprog_program} p ON p.id = s.programid
+                  $tenantjoin
              LEFT JOIN {tool_muprog_allocation} pa ON pa.programid = p.id AND pa.userid = cm.userid
                  WHERE (pa.id IS NULL OR (pa.archived = 1 AND pa.sourceid = s.id))
                        AND p.archived = 0 AND p.draft = 0
                        AND (p.timeallocationstart IS NULL OR p.timeallocationstart <= :now1)
                        AND (p.timeallocationend IS NULL OR p.timeallocationend > :now2)
-                       $programselect $userselect
+                       $programselect $userselect $tenantselect
               ORDER BY p.id ASC, s.id ASC";
         $rs = $DB->get_recordset_sql($sql, $params);
         $lastprogram = null;

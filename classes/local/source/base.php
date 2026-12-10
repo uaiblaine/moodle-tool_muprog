@@ -37,7 +37,7 @@ abstract class base {
     /**
      * Return short type name of source, it is used in database to identify this source.
      *
-     * NOTE: this must be unique and ite cannot be changed later
+     * NOTE: this must be unique and it cannot be changed later
      *
      * @return string
      */
@@ -732,16 +732,7 @@ abstract class base {
             return;
         }
 
-        $issues = $DB->get_records('tool_muprog_cert_issue', ['allocationid' => $allocation->id]);
-        foreach ($issues as $issue) {
-            $DB->set_field('tool_muprog_cert_issue', 'allocationid', null, ['id' => $issue->id]);
-        }
-        if (\tool_muprog\local\certificate::is_available()) {
-            foreach ($issues as $issue) {
-                $DB->set_field('tool_certificate_issues', 'archived', 1, ['id' => $issue->issueid]);
-            }
-        }
-        unset($issues);
+        \tool_muprog\local\certificate::archive_allocation_issues($allocation->id);
 
         $items = $DB->get_records('tool_muprog_item', ['programid' => $allocation->programid]);
         foreach ($items as $item) {
@@ -750,6 +741,10 @@ abstract class base {
             $DB->delete_records('tool_muprog_completion', ['itemid' => $item->id, 'allocationid' => $allocation->id]);
         }
         unset($items);
+
+        $handler = \tool_muprog\customfield\allocation_handler::create();
+        $handler->delete_instance($allocation->id);
+
         $DB->delete_records('tool_muprog_allocation', ['id' => $allocation->id]);
     }
 }

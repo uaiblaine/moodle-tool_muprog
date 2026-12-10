@@ -110,7 +110,7 @@ final class extdb extends base {
             // Prevent deleting if allocation not archived.
             return false;
         }
-        return parent::is_allocation_restore_possible($program, $source, $allocation);
+        return parent::is_allocation_delete_possible($program, $source, $allocation);
     }
 
     #[\Override]
@@ -179,6 +179,14 @@ final class extdb extends base {
         if (!$program || $program->archived || $program->draft) {
             return false;
         }
+        $now = time();
+        if (
+            ($program->timeallocationstart && $program->timeallocationstart > $now)
+            || ($program->timeallocationend && $program->timeallocationend <= $now)
+        ) {
+            // Allocations are not changed outside of the allocation window, the same as in cohort sync.
+            return true;
+        }
         $context = \context::instance_by_id($program->contextid);
         if (\tool_mulib\local\mulib::is_mutenancy_active()) {
             $tenantid = $context->tenantid;
@@ -222,11 +230,16 @@ final class extdb extends base {
                 // Missing user identifier.
                 continue;
             }
+            if ($uident === 'userid' && !preg_match('/^[1-9][0-9]{0,17}$/D', trim($row[$uident]))) {
+                // Invalid ids would fail the query.
+                continue;
+            }
             $select = $identifiers[$uident] . " = :uident AND deleted = 0";
-            $params = ['uident' => $row[$uident]];
+            $params = ['uident' => $uident === 'userid' ? trim($row[$uident]) : $row[$uident]];
             if ($tenantid) {
                 // Ignore or archive users from other tenants.
-                $select .= ' AND tenantid IS NULL OR tenantid = :tenantid';
+                $select .= ' AND (tenantid IS NULL OR tenantid = :tenantid)';
+                $params['tenantid'] = $tenantid;
             }
             $users = $DB->get_records_select('user', $select, $params, 'id ASC', 'id, confirmed');
             if (!$users) {

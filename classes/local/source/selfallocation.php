@@ -34,7 +34,7 @@ final class selfallocation extends base {
     /**
      * Return short type name of source, it is used in database to identify this source.
      *
-     * NOTE: this must be unique and ite cannot be changed later
+     * NOTE: this must be unique and it cannot be changed later
      *
      * @return string
      */
@@ -42,21 +42,6 @@ final class selfallocation extends base {
         return 'selfallocation';
     }
 
-    /**
-     * Is it possible to manually edit user allocation?
-     *
-     * @param stdClass $program
-     * @param stdClass $source
-     * @param stdClass $allocation
-     * @return bool
-     */
-    public static function is_allocation_update_possible(stdClass $program, stdClass $source, stdClass $allocation): bool {
-        return true;
-    }
-
-    /**
-     * Can settings of this source be imported to other program?
-     *
     /**
      * Can settings of this source be imported to other program?
      *
@@ -151,7 +136,7 @@ final class selfallocation extends base {
             return false;
         }
 
-        if ($program->timeallocationend && $program->timeallocationend < time()) {
+        if ($program->timeallocationend && $program->timeallocationend <= time()) {
             return false;
         }
 
@@ -317,7 +302,7 @@ final class selfallocation extends base {
                 $result .= '; ' . get_string('source_selfallocation_keyrequired', 'tool_muprog');
             }
             if (isset($data->maxusers)) {
-                $count = $DB->count_records('tool_muprog_allocation', ['programid' => $program->id, 'sourceid' => $source->id]);
+                $count = $DB->count_records('tool_muprog_allocation', ['programid' => $program->id]);
                 $a = (object)['count' => $count, 'max' => $data->maxusers];
                 $result .= '; ' . get_string('source_selfallocation_maxusers_status', 'tool_muprog', $a);
             }
