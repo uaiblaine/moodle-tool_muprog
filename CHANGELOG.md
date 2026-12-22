@@ -4,11 +4,10 @@ Plugin versioning is derived from Moodle releases, it does not comply with the s
 
 The format of this change log follows the advice given at [Keep a CHANGELOG](https://keepachangelog.com).
 
-## [Unreleased]
+## [v5.3.2.01](https://github.com/mutms/moodle-tool_muprog/compare/v5.0.12.03...v5.3.2.01) - 2026-12-XX
 
 ### Added
 
-- Czech translation and AI-produced previews of German, French, Italian, Portuguese and Spanish translations
 - cohort usage in programs is listed in advanced cohort management
 - programs may be created as drafts, users cannot be allocated until the program is released
 - CLI script for duplication of programs with courses
@@ -28,6 +27,7 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
   to active catalogue sections, programs visible to cohorts are migrated to draft sections
 - catalogue access is controlled by _tool/mucatalog:browse_ capability,
   _tool/muprog:viewcatalogue_ capability was removed
+- program completion certificates are issued shortly after completion instead of waiting for the hourly cron
 - _publicaccess_ and _cohortids_ were removed from _tool_muprog_get_programs_ web service
 - _publicaccess_ was removed from program export, it is ignored in program upload
 - program management list, program users, approval requests and user programs use the Advanced report builder:
