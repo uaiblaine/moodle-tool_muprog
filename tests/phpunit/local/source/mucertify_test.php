@@ -20,6 +20,7 @@
 
 namespace tool_muprog\phpunit\local\source;
 
+use tool_mulib\mutask_manager;
 use stdClass;
 use tool_mucertify\local\certification;
 use tool_mucertify\local\period;
@@ -1445,6 +1446,7 @@ final class mucertify_test extends \advanced_testcase {
 
     public function test_certificate_delete(): void {
         global $DB;
+        $this->preventResetByRollback();
         /** @var \tool_mucertify_generator $generator */
         $generator = $this->getDataGenerator()->get_plugin_generator('tool_mucertify');
         /** @var \tool_muprog_generator $programgenerator */
@@ -1497,6 +1499,7 @@ final class mucertify_test extends \advanced_testcase {
         $this->assertCount(3, $DB->get_records('tool_muprog_allocation', []));
 
         \tool_mucertify\local\certification::delete($certification1->id);
+        \core\di::get(mutask_manager::class)->dequeue(\tool_mucertify\mutask\allocations::class);
         $this->assertCount(1, $DB->get_records('tool_muprog_allocation', []));
         $this->assertCount(1, $DB->get_records('tool_muprog_allocation', ['userid' => $user3->id]));
     }
